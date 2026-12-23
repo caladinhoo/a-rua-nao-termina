@@ -763,9 +763,9 @@ function drawWindow(cx,cy,cz,ox,oz,ux,uz,d,seed,ww,hh){
 
 function drawSky(pz,d){
 const st=clamp(d,0,.999)*3,i=Math.floor(st),t=st-i;
-const TOP=[[.34,.45,.74],[.34,.38,.45],[.02,.03,.07],[.09,.02,.03]];
-const MID=[[.92,.57,.45],[.53,.55,.58],[.05,.07,.13],[.29,.07,.06]];
-const HOR=[[.99,.76,.52],[.66,.66,.66],[.10,.13,.20],[.50,.15,.10]];
+const TOP=[[.26,.40,.76],[.30,.35,.44],[.015,.025,.065],[.07,.015,.025]];
+const MID=[[.94,.52,.42],[.50,.53,.58],[.045,.065,.125],[.27,.06,.055]];
+const HOR=[[1.02,.74,.46],[.64,.65,.66],[.09,.12,.19],[.48,.14,.09]];
 const top=lerpC(TOP[i],TOP[i+1],t),mid=lerpC(MID[i],MID[i+1],t),hor=lerpC(HOR[i],HOR[i+1],t);
 const skyAt=f=>{f=clamp(f,0,1);const g=f*f*(3-2*f);return g<.45?lerpC(hor,mid,g/.45):lerpC(mid,top,(g-.45)/.55);};
 /* degradê liso por vértice: 48 faixas interpoladas, sem banding/granulado */
@@ -778,24 +778,47 @@ quadGrad('white',[110,y0,pz-110],[110,y0,pz+110],[110,y1,pz+110],[110,y1,pz-110]
 /* brilho do sol em camadas fundidas no céu (sem disco duro) */
 const sunY=lerp(12,4.5,clamp(d*1.6,0,1)),sunX=lerp(-15,9,d);
 if(d<.62){const sc=lerpC([1,.85,.5],[.95,.45,.25],clamp(d*1.6,0,1));
-for(const[r,mix]of[[17,.82],[11,.62],[6.5,.38]])
-ball('white',sunX,sunY,pz-104,r,r*.82,1,lerpC(sc,skyAt(clamp(sunY/55,0,1)),mix),10,6);
-ball('white',sunX,sunY,pz-103,2.6,2.6,1,[1,.76,.4],10,6);}
+for(const[r,mix]of[[17,.92],[11,.78],[6.5,.55]])
+ball('white',sunX,sunY,pz-104,r,r*.82,1,lerpC(sc,skyAt(clamp(sunY/55,0,1)),mix),18,10);
+ball('white',sunX,sunY,pz-103,2.6,2.6,1,[1,.76,.4],10,6);
+/* faixa quente colada no horizonte, do lado do sol, fundindo no ceu */
+for(let hb=0;hb<3;hb++){const hy=hb*2.6,hm=.30+hb*.24;
+quadGrad('white',[-110,hy,pz-107],[110,hy,pz-107],[110,hy+2.6,pz-107],[-110,hy+2.6,pz-107],
+ lerpC(sc,skyAt(hy/60),hm),lerpC(sc,skyAt((hy+2.6)/60),hm+.24));}
+}
 if(d>.42){const mf=clamp((d-.42)*2.2,0,1),mc=lerpC([.9,.92,.95],[1,.3,.2],clamp((d-.7)*3,0,1));
-ball('white',18,lerp(9,17,mf),pz-104,6.5,6.5,1,lerpC(mc,mid,.78),10,6);
-ball('white',18,lerp(9,17,mf),pz-103,2.2,2.2,1,mc,10,6);
-ball('white',17.2,lerp(9.5,17.5,mf),pz-102.4,.5,.5,.4,[mc[0]*.75,mc[1]*.75,mc[2]*.75],7,5);}
-if(d>.45)for(let k=0;k<36;k++){const sx=(hash(k*3.1)-.5)*170,sy=16+hash(k*7.7)*42;
-const tw=.55+.45*Math.sin(time*2+k*2.4);if(hash(k)>.25)
-box('white',sx,sy,pz-106,.28,.28,.1,[tw,tw,tw*.95]);}
+const my=lerp(9,17,mf);
+for(const[r,mix]of[[9,.88],[5.5,.7]]) /* halo da lua em camadas */
+ ball('white',18,my,pz-105,r,r,1,lerpC(mc,skyAt(clamp(my/60,0,1)),mix),10,6);
+ball('white',18,my,pz-103,2.2,2.2,1,mc,11,7);
+for(const[cx2,cy3,cr2]of[[17.3,.6,.5],[18.7,-.5,.38],[17.9,-1.1,.3],[18.4,.9,.26]]) /* crateras */
+ ball('white',cx2,my+cy3,pz-102.2,cr2,cr2,.35,[mc[0]*.72,mc[1]*.72,mc[2]*.74],7,5);}
+if(d>.45){const sf=clamp((d-.45)*2.4,0,1);
+for(let k=0;k<52;k++){const sx=(hash(k*3.1)-.5)*185,sy=13+hash(k*7.7)*48;
+const tw=(.4+.6*Math.abs(Math.sin(time*(1.2+hash(k*5)*1.6)+k*2.4)))*sf,ss=hash(k*9)>.82?.42:.2;
+if(hash(k)>.2)box('white',sx,sy,pz-106,ss,ss,.1,[tw,tw,tw*(hash(k*4)>.5?.88:1)]);}
+/* faixa fraca de estrelas juntas (via lactea) atravessando o ceu */
+for(let k=0;k<26;k++){const fx=-70+k*5.6+(hash(k*6)-.5)*7,fy=34+k*.85+(hash(k*8)-.5)*6;
+const tw=.30*sf*(.6+.4*Math.sin(time+k));
+box('white',fx,fy,pz-106.5,.16,.16,.1,[tw,tw,tw*1.05]);}}
 /* nuvens fofas: cachos de esferas variadas, cor fundida no céu, base sombreada */
 const CLOUD=[[1.55,1.28,1.05],[.88,.9,.94],[.32,.36,.46],[.46,.2,.18]];
-const cloudC=lerpC(lerpC(CLOUD[i],CLOUD[i+1],t),mid,.16);
-for(let k=0;k<6;k++){const cx=((hash(k*13)*190+time*(.45+k*.1))%200)-100,cy=25+hash(k*7)*15,cz=pz-96-hash(k*3)*10;
-for(let b=0;b<6;b++){const bx=cx+(b-2.5)*(2.6+hash(k*3+b)*1.6),by=cy+Math.sin(b*1.15+hash(k)*3)*1.15+hash(k+b)*.8;
-const br=2.5+hash(k*5+b)*2.6,sh=.9+hash(b+k*9)*.16;
-ball('white',bx,by,cz,br,br*.52,1.6,[cloudC[0]*sh,cloudC[1]*sh,cloudC[2]*sh],7,4);}
-ball('white',cx,cy-1.5,cz,6.5,1.15,1.6,[cloudC[0]*.8,cloudC[1]*.8,cloudC[2]*.84],7,4);}
+const cloudC=lerpC(lerpC(CLOUD[i],CLOUD[i+1],t),mid,.48);
+const cloudBase=lerpC(lerpC([[1.25,.72,.55],[.62,.62,.66],[.20,.24,.34],[.34,.13,.12]][i],
+ [[1.25,.72,.55],[.62,.62,.66],[.20,.24,.34],[.34,.13,.12]][i+1],t),mid,.52); /* base rosada/sombreada */
+const cloudTop=lerpC(cloudC,[1.08,1.0,.94],d<.4?.18:.05);
+function cloudPuff(cx,cy,cz,k,sc2){
+for(let b=0;b<6;b++){const bx=cx+(b-2.5)*(2.6+hash(k*3+b)*1.6)*sc2,by=cy+Math.sin(b*1.15+hash(k)*3)*1.15*sc2+hash(k+b)*.8;
+const br=(2.5+hash(k*5+b)*2.6)*sc2,sh=.9+hash(b+k*9)*.16;
+const cc2=by>cy+.6?cloudTop:cloudC;
+ball('white',bx,by,cz,br,br*.46,1.6,[cc2[0]*sh,cc2[1]*sh,cc2[2]*sh],10,6);}
+ball('white',cx,cy-1.5*sc2,cz,6.5*sc2,1.15*sc2,1.6,cloudBase,10,6); /* base */
+ball('white',cx,cy-2.3*sc2,cz,4.6*sc2,.7*sc2,1.5,lerpC(cloudBase,mid,.45),10,6);} /* sombra fundida */
+for(let k=0;k<6;k++){const cx=((hash(k*13)*190+time*(.45+k*.1))%200)-100,cy=25+hash(k*7)*15;
+cloudPuff(cx,cy,pz-96-hash(k*3)*10,k,1);}
+for(let k=0;k<4;k++){const cx=((hash(k*17+4)*190+time*(.4+k*.12))%200)-100,cy=27+hash(k*11+2)*14;
+cloudPuff(cx,cy,pz+96+hash(k*3+1)*10,k+20,.92);} /* nuvens atras tambem */
+
 /* passaros ao entardecer; corvos distantes no pesadelo */
 for(let k=0;k<6;k++){const bx=((k*23+time*(2.2+k*.3))%120)-60,by=16+hash(k*9)*7+Math.sin(time*2+k)*.5,bz=pz-82-k*3;
 const flap=Math.sin(time*9+k*2)*.32,bc=d>.65?[.05,.03,.03]:[.18,.14,.16];
@@ -1037,13 +1060,62 @@ function drawTrashBin(x,z,side,d,seed){
  box('wood',x+side*.38,.43,z+.50,.55,.04,.30,lerpC([.76,.60,.40],[.42,.28,.20],d),.5,.25,0); /* aba aberta */
  if(d>.28)drawLitter(x,z-.15,side,d,seed+6,d>.65?5:3); /* resto espalhando conforme degrada */
 }
+/* ===== Bueiro com nexo: drenagem na sarjeta, junto a guia =====
+   Grelha de ferro na beira do asfalto (onde a agua escorre), boca de lobo
+   aberta na guia da calcada, tampa redonda de inspecao na pista, fio de agua
+   e folhas indo pra grelha. Degrada: entope, enferruja e no vermelho a
+   grelha some (buraco escuro) com a tampa jogada ao lado. */
+function drawDrain(side,z,d,seed){
+ const gx=side*3.92,iron=lerpC([.30,.31,.34],[.20,.13,.11],clamp(d*1.15,0,1));
+ const ironD=lerpC([.16,.17,.19],[.08,.06,.06],d),rust=lerpC([.48,.30,.18],[.34,.16,.11],d);
+ const pit=[.03,.03,.04],conc=lerpC([.66,.64,.60],[.30,.24,.22],d);
+ const water=lerpC([.55,.42,.34],[.30,.08,.07],clamp(d*1.1,0,1));
+ /* fio de agua na sarjeta escorrendo pra grelha, com brilho do ceu */
+ ball('white',side*3.95,.02,z+1.9,.20,.018,1.9,water,8,3);
+ ball('white',side*3.88,.026,z+.9,.10,.014,.8,[water[0]*1.5,water[1]*1.45,water[2]*1.4],7,3);
+ ball('white',side*3.55,.02,z-1.15,.42,.018,.55,water,8,3); /* poca represada depois */
+ /* moldura de concreto assentada no asfalto + poco escuro */
+ box('conc',gx,.035,z,.62,.07,1.34,conc);
+ box('white',gx,.055,z,.50,.05,1.20,pit);
+ const gone=d>.8&&hash(seed*3)>.4; /* grelha arrancada no pesadelo */
+ if(!gone){ /* barras da grelha, uma torta/quebrada conforme degrada */
+  for(let b=0;b<6;b++){const bz=z-.50+b*.20,bent=d>.45&&b===2?.16:0;
+   box('white',gx,.085,bz,.46,.035,.085,b===4&&d>.3?rust:iron,0,bent,bent*.6);}
+  for(const bx of[-.20,.20])box('white',gx+bx,.08,z,.06,.04,1.16,ironD); /* longarinas */
+  for(const bz of[-.56,.56])for(const bx of[-.24,.24])
+   cyl('white',gx+bx,.095,z+bz,.035,.035,.03,ironD,0,0,0,6); /* parafusos */
+ }else{ /* buraco aberto: borda quebrada e a grelha jogada na calcada */
+  for(let b=0;b<5;b++)box('conc',gx+(hash(seed+b)-.5)*.4,.06,z-.55+b*.27,.16,.05,.14,conc,0,hash(seed*2+b)*1.2,0);
+  box('white',side*4.75,.05,z+.85,.5,.04,1.18,iron,0,.55,0);
+  for(let b=0;b<5;b++)box('white',side*4.75,.085,z+.42+b*.22,.44,.03,.08,ironD,0,.55,0);}
+ /* boca de lobo: abertura na guia, sob a calcada, com verga de concreto */
+ box('conc',side*4.28,.20,z,.20,.40,1.34,conc); /* guia */
+ box('white',side*4.20,.14,z,.16,.24,1.05,pit); /* boca escura */
+ box('conc',side*4.24,.30,z,.24,.09,1.30,lerpC(conc,[1,.95,.85],.15)); /* verga */
+ for(let b=0;b<4;b++)box('white',side*4.13,.14,z-.39+b*.26,.05,.22,.05,ironD); /* grades da boca */
+ ball('white',side*4.05,.03,z,.30,.02,.62,[.10,.09,.08],8,3); /* lama na entrada */
+ /* folhas e sujeira acumuladas encostadas na grelha (a agua trouxe) */
+ for(let f=0;f<6;f++){const fx=gx-side*(.28+hash(seed+f*3)*.35),fz=z-.65+hash(seed*2+f*5)*1.3;
+  ball('white',fx,.04,fz,.11,.035,.09,lerpC([[.55,.42,.20],[.42,.48,.22],[.62,.36,.16]][f%3],[.26,.14,.10],d),6,3);}
+ if(d>.35)box('white',gx-side*.42,.05,z+.35,.30,.03,.20,lerpC([.88,.85,.78],[.45,.32,.26],d),0,.7,0); /* papel preso */
+ /* tampa redonda de inspecao na pista, com aneis, furos e ferrugem */
+ const mx=side*1.05,mz=z-2.6;
+ cyl('white',mx,.022,mz,.40,.40,.045,lerpC(iron,[1,.95,.85],.22),0,0,0,14);
+ cyl('white',mx,.038,mz,.35,.35,.032,lerpC(iron,[1,.95,.85],.34),0,0,0,14);
+ cyl('white',mx,.050,mz,.26,.26,.02,lerpC(iron,[1,.95,.85],.45),0,0,0,12);
+ cyl('white',mx,.057,mz,.15,.15,.016,ironD,0,0,0,10);
+ for(let h=0;h<8;h++){const a=h/8*6.283;
+  ball('white',mx+Math.cos(a)*.30,.054,mz+Math.sin(a)*.30,.04,.015,.04,pit,6,3);} /* furos */
+ for(const hx of[-.09,.09])box('white',mx+hx,.059,mz,.11,.015,.04,pit); /* alcas de gancho */
+ if(d>.3)ball('white',mx+.22,.06,mz-.18,.16,.02,.13,rust,7,3);
+ ball('white',mx,.018,mz,.55,.016,.55,[.05,.04,.04],9,3); /* sombra/anel de sujeira */
+}
 function streetProps(zNear,zFar){
 for(let z=Math.floor(zNear/8)*8;z>zFar;z-=8){const d=degrade(z),k=Math.round(-z/8),side=k%2?1:-1;
 const pud=lerpC([.98,.62,.38],[.45,.05,.05],clamp(d*1.1,0,1));
 if(k%3===0)ball('white',side*(1.6+hash(k)*1.6),.025,z-3,.68,.02,.44,[pud[0]*.75,pud[1]*.75,pud[2]*.75],9,3); /* poca refletindo o ceu */
-if(k%4===1){cyl('white',side*2.2,.03,z,.42,.42,.05,[.22,.22,.24],0,0,0,10); /* bueiro */
-if(k%8===1)drawTrafficCone(side*3.62,z+.9,d,k+11,d>.78);} /* manutencao do bueiro */
-if(k%2===0)box('white',side*4.45,.045,z-5,.5,.03,1.1,[.16,.16,.17]); /* boca de lobo */
+if(k%4===1&&!cars.some(c=>Math.sign(c.x)===side&&Math.abs(c.z-z)<3.6)){drawDrain(side,z,d,k); /* bueiro na sarjeta, sem carro estacionado em cima */
+if(k%8===1)drawTrafficCone(side*3.45,z+1.15,d,k+11,d>.78);} /* manutencao do bueiro */
 if(d>.3)box('white',(hash(k*7)-.5)*5,.04,z-6,.09,.02,1.7,[.1,.09,.09],0,hash(k)*1.4,0); /* rachadura */
 if(k%8===3){const hx=side*5.55;cyl('white',hx,.42,z,.17,.2,.84,lerpC([.8,.2,.16],[.35,.12,.1],d),0,0,d>.7?.16:0,8);
 ball('white',hx,.9,z,.19,.16,.19,lerpC([.85,.25,.2],[.4,.14,.12],d),8,5);
@@ -2342,6 +2414,9 @@ else if(q==='espelho'){window.__rua.house(0);player.x=-3.05;player.z=-1.15;playe
  else if(q==='repete'){player.x=0;player.z=-738;player.yaw=0;player.pitch=.02;}
  else if(q==='final47'){player.x=0;player.z=-787;player.yaw=0;player.pitch=.03;}
  else if(q.startsWith('numero')){player.x=1.2;player.z=-17.2;player.yaw=Math.atan2(-6.8,5.3);player.pitch=.04;}
+else if(q==='bueiro'){player.x=1.35;player.z=-35.9;player.yaw=Math.atan2(-(3.92-player.x),-(-40-player.z));player.pitch=-.30;}
+else if(q==='bueiro-noite'){player.x=1.35;player.z=-483.9;player.yaw=Math.atan2(-(3.92-player.x),-(-488-player.z));player.pitch=-.30;lightOn=true;}
+else if(q==='ceu'){player.x=0;player.z=-40;player.yaw=0;player.pitch=.30;}
 else if(q==='cone'){player.x=-.7;player.z=-31.2;player.yaw=Math.atan2(-(-3.7-player.x),-(-36-player.z));player.pitch=.10;}
 else if(q==='cone-noite'){player.x=.7;player.z=-533.5;player.yaw=Math.atan2(-(3.7-player.x),-(-539.5-player.z));player.pitch=.10;lightOn=true;}
 else if(q==='lixo'){player.x=-1.7;player.z=-14.6;player.yaw=Math.atan2(-(-5.6-player.x),-(-18-player.z));player.pitch=.08;}
