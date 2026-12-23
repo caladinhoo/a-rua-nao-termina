@@ -115,9 +115,12 @@ uniform vec3 uCam;uniform vec3 uDir;uniform float uLight;
 void main(){vec2 uv=vUv;vec3 vc=vC;
 vec4 tx=texture2D(t,uv);if(tx.a<0.45)discard;vec3 col=tx.rgb*vc*amb;
 if(uLight>0.001){vec3 toF=vW-uCam;float dist=length(toF);float ca=dot(toF/max(dist,0.001),uDir);
-float spot=smoothstep(0.78,0.94,ca);float att=clamp(1.0-dist/19.0,0.0,1.0);att*=att;
-float core=smoothstep(0.93,0.995,ca);
-col+=tx.rgb*vc*vec3(1.0,0.76,0.42)*(spot*att*1.55+core*att*0.85)*uLight;}
+float spot=smoothstep(0.70,0.965,ca);spot*=spot;
+float core=smoothstep(0.94,0.998,ca);
+float spill=smoothstep(0.25,0.85,ca);
+float att=clamp(1.0-dist/26.0,0.0,1.0);att*=att;
+float near=clamp(1.0-dist/9.0,0.0,1.0);
+col+=(tx.rgb*vc*0.62+0.17)*vec3(1.0,0.78,0.46)*(spot*att*1.65+core*att*0.50+spill*near*near*0.14)*uLight;}
 float lum=dot(col,vec3(0.299,0.587,0.114));
 col=mix(vec3(lum),col,1.10);
 col=(col-0.5)*1.06+0.5;
@@ -281,33 +284,7 @@ gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aUv,2,gl
 gl.bindTexture(gl.TEXTURE_2D,TEX[k]);
 gl.drawArrays(gl.TRIANGLES,0,g.length/8);}}
 const beamBuf=gl.createBuffer();
-function drawBeam(mvp,d,ll){if(!ll||mode==='menu'||mode==='end')return;
- const cy=Math.cos(player.yaw),sy=Math.sin(player.yaw),cp=Math.cos(player.pitch),sp=Math.sin(player.pitch);
- const fwd=[-sy*cp,sp,-cy*cp],right=[cy,0,-sy];
- const dist=clamp(6.5-player.pitch*4,3,9.5);
- const org=[player.x+right[0]*.34+fwd[0]*.55,player.y-.28+fwd[1]*.55,player.z+right[2]*.34+fwd[2]*.55];
- const tgt=[player.x+fwd[0]*dist,Math.max(.06,player.y+fwd[1]*dist),player.z+fwd[2]*dist];
- const verts=[],col=[1,.82,.52],seg=14,R=1.55;
- const ring=[];for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
-  ring.push([tgt[0]+right[0]*ca*R,tgt[1]+sa*R*.72,tgt[2]+right[2]*ca*R]);}
- const push=(v,c)=>verts.push(v[0],v[1],v[2],0,0,c[0],c[1],c[2]);
- for(let i=0;i<seg;i++){const a=ring[i],b=ring[(i+1)%seg];
-  push(org,col);push(a,col);push(b,col);}
- /* poca de luz no chao: disco aditivo suave em 2 aneis */
- const gy=.045,px=tgt[0],pz=tgt[2];
- for(let i=0;i<seg;i++){const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
-  const p1=[px+Math.cos(a1)*R,gy,pz+Math.sin(a1)*R*.72],p2=[px+Math.cos(a2)*R,gy,pz+Math.sin(a2)*R*.72];
-  push([px,gy,pz],col);push(p1,col);push(p2,col);}
- gl.uniformMatrix4fv(uMvp,false,mvp);gl.uniform1f(uFogD,0);
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);
- gl.uniform1f(uLight,0);gl.uniform1f(uAlpha,.13*ll*(.20+.80*d));
- gl.bindBuffer(gl.ARRAY_BUFFER,beamBuf);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
- gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aUv);gl.enableVertexAttribArray(aC);
- gl.vertexAttribPointer(aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,32,20);
- gl.bindTexture(gl.TEXTURE_2D,TEX.white);
- gl.drawArrays(gl.TRIANGLES,0,verts.length/8);
- gl.uniform1f(uAlpha,1);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);}
+function drawBeam(mvp,d,ll){/* sem cone/disco translucido: a luz e so o spotlight do shader nas superficies */}
 const LEN=800,player={x:0,y:1.7,z:6,yaw:0,pitch:0};
 const IS_TOUCH=('ontouchstart'in window)||navigator.maxTouchPoints>0;
 let ASP=16/9;const QMAX=1,QMIN=IS_TOUCH?.58:.62;let QSCALE=IS_TOUCH?.94:1,frameAvg=16,frameCount=0;
@@ -1991,19 +1968,7 @@ function drawViewmodel(d){
  const fb=Math.round(d*20);if(fb!==handL._fb){handL._fb=fb;const flt=`brightness(${(.94-d*.34).toFixed(2)}) contrast(${(1.10-d*.08).toFixed(2)}) saturate(${(1.05-d*.42).toFixed(2)})`;handL.style.filter=flt;handR.style.filter=flt;}
  const lvl=lightLevel(d),st=lvl?'on':'off';
  if(st!==handsState){handsState=st;handL.src=lvl?HANDS_ON_L:HANDS_OFF_L;handR.src=lvl?HANDS_ON_R:HANDS_OFF_R;}
- if(lvl){
-  resetGeo();
-  const apex=[.42+swayX*.01,-.34-bobY*.008,-.68],end=[swayX*.004,0,-6.2];
-  for(const [R,a] of [[1.25,.014],[.92,.026],[.52,.042]])
-   for(let i=0;i<12;i++){const a0=i/12*6.283,a1=(i+1)/12*6.283;
-    quad('white',apex,[end[0]+Math.cos(a0)*R,end[1]+Math.sin(a0)*R,end[2]],
-     [end[0]+Math.cos(a1)*R,end[1]+Math.sin(a1)*R,end[2]],apex,[a*lvl,a*.88*lvl,a*.55*lvl]);}
-  for(let i=0;i<12;i++){const t=((hash(i*3.7)+time*.035*(1+i%3))%1),ang=hash(i*9.1)*6.283,rr=(.12+t*.75)*Math.sqrt(hash(i*5.3));
-   const px=apex[0]+(end[0]-apex[0])*t+Math.cos(ang)*rr,py=apex[1]+(end[1]-apex[1])*t+Math.sin(ang)*rr,pz=apex[2]+(end[2]-apex[2])*t,s=.012+t*.02;
-   quad('white',[px-s,py,pz],[px+s,py,pz],[px+s,py+s*1.6,pz],[px-s,py+s*1.6,pz],[.10*lvl,.09*lvl,.055*lvl]);}
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
-  gl.uniform1f(uLight,0);gl.uniform1f(uFogD,0);drawGeo(persp(1.25,ASP,.05,60));
-  gl.depthMask(true);gl.disable(gl.BLEND);}
+ /* sem cone na camera: nada de poligono amarelo tampando a cena */
 }
 let AC=null,step=0;
 function startAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
