@@ -262,7 +262,7 @@ const vbo=gl.createBuffer();
 const FBUF={};let VERTS=0;const VCOUNT={};
 let streetCache={key:'',data:null};const CBUF={};
 function drawStreetCached(pz,mvp){
- const key=Math.floor(pz/8)+'|'+(degrade(pz)>.45?Math.floor(time/2):0)+'|'+photos+'|'+gotPhoto.size;
+ const key=Math.floor(pz/12)+'|'+photos+'|'+gotPhoto.size; /* sem rebuild por tempo: era a travada a cada 2s */
  if(streetCache.key!==key){
   resetGeo();buildStreet(pz);
   const data={};for(const k in GEO)if(GEO[k].length)data[k]=new Float32Array(GEO[k]);
@@ -318,7 +318,7 @@ function drawBeam(mvp,d,ll){if(!ll||mode==='menu'||mode==='end')return;
  gl.uniform1f(uAlpha,1);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);}
 const LEN=800,player={x:0,y:1.7,z:6,yaw:0,pitch:0};
 const IS_TOUCH=('ontouchstart'in window)||navigator.maxTouchPoints>0;
-let ASP=16/9;const QMAX=IS_TOUCH?.78:1;let QSCALE=QMAX,frameAvg=16,frameCount=0;
+let ASP=16/9;const QMAX=IS_TOUCH?.68:1;let QSCALE=QMAX,frameAvg=16,frameCount=0;
 function resizeGL(){const w=innerWidth||960,h=innerHeight||540;ASP=w/h;
  const long=Math.round(640*QSCALE); /* PSX limpo: 640 desktop / ~500 celular, cai se travar */
  if(ASP>=1){cv.width=long;cv.height=Math.max(180,Math.round(long/ASP));}
@@ -357,10 +357,12 @@ const STAGE_NAMES=['I — Pôr do Sol','II — Cinza','III — Noite','IV — Ve
 const ENTER=[-80,-220,-360,-500,-640,-740];
 const PHOTO_Z=[-40,-120,-180,-260,-320,-400,-460,-540,-600,-660,-710,-760];
 const gotPhoto=new Set(),gotHousePhoto=new Set();
-const LINES=[['Boa tarde, carteiro!','Que dia lindo, né?','A casa 47? Logo ali na frente.'],
-['Você ainda tá andando?','Não olha pras janelas.','Ele passou por aqui ontem.'],
-['...','Você ouviu isso também?','Não para. Não para.'],
-['FICA.','A rua gosta de você.','Não entrega a carta.']];
+const LINES=[
+['Boa tarde, carteiro!','Que dia lindo, né?','A casa 47? Logo ali na frente.','Última entrega do dia, Raul?','O céu tá bonito hoje, hein.','Passa aqui amanhã também?','Minha encomenda chegou?','Cuidado com o carro da esquina.','Você sempre passa nesse horário.','17:47. Hora de ir pra casa.','A rua inteira te conhece, Raul.','Vai com Deus, carteiro.'],
+['Você ainda tá andando?','Não olha pras janelas.','Ele passou por aqui ontem.','Você não ouviu a freada?','A gente já te viu passar. Hoje.','Por que você não responde?','O relógio parou de novo.','Sua carta tá molhada.','Ninguém mora na 47, Raul.','Você tá pálido. Tá bem?','A TV falou seu nome.','Não volta. Não tem volta.'],
+['...','Você ouviu isso também?','Não para. Não para.','Ele tá atrás de você.','A gente contou as casas. Falta uma.','Seu nome tá na caixa de correio.','Não olha pra trás agora.','A carta é pra você, Raul.','Você morreu às 17:47.','Todo mundo aqui já sabe.','O outro carteiro tá chegando.','Aceita logo. Dói menos.'],
+['FICA.','A rua gosta de você.','Não entrega a carta.','RAUL.','Você é da rua agora.','A 47 tá te esperando.','Não corre. Ela gosta.','Entrega. E fica.','A gente nunca sai daqui.','O carro ainda tá freando.','Você ouve? É você caindo.','FICA. FICA. FICA.']];
+let npcLastLine=-1,npcLastT=-99,npcSaidCount=0;
 const people=[];for(let i=0;i<46;i++){const z=-30-i*17-hash(i)*8,side=i%2?1:-1;
 people.push({x:side*(5.12+hash(i*3)*.78),z,side,ph:hash(i*7)*6.28,sp:.6+hash(i*11)*.8,shirt:hash(i*13),seed:i*2,said:false});
 if(i%5===2)people.push({x:side*(5.05+hash(i*3)*.7),z:z-1.15,side,ph:hash(i*7+2)*6.28,sp:.6+hash(i*11+1)*.8,shirt:hash(i*13+4),seed:i*2+1,said:true});}
@@ -767,8 +769,8 @@ const HOR=[[.99,.76,.52],[.66,.66,.66],[.10,.13,.20],[.50,.15,.10]];
 const top=lerpC(TOP[i],TOP[i+1],t),mid=lerpC(MID[i],MID[i+1],t),hor=lerpC(HOR[i],HOR[i+1],t);
 const skyAt=f=>{f=clamp(f,0,1);const g=f*f*(3-2*f);return g<.45?lerpC(hor,mid,g/.45):lerpC(mid,top,(g-.45)/.55);};
 /* degradê liso por vértice: 48 faixas interpoladas, sem banding/granulado */
-for(let bi=0;bi<48;bi++){const f0=bi/48,f1=(bi+1)/48;
-const y0=Math.pow(f0,1.65)*120,y1=bi===47?170:Math.pow(f1,1.65)*120,c0=skyAt(f0),c1=skyAt(f1);
+for(let bi=0;bi<24;bi++){const f0=bi/24,f1=(bi+1)/24;
+const y0=Math.pow(f0,1.65)*120,y1=bi===23?170:Math.pow(f1,1.65)*120,c0=skyAt(f0),c1=skyAt(f1);
 quadGrad('white',[-110,y0,pz-110],[110,y0,pz-110],[110,y1,pz-110],[-110,y1,pz-110],c0,c1);
 quadGrad('white',[110,y0,pz+110],[-110,y0,pz+110],[-110,y1,pz+110],[110,y1,pz+110],c0,c1);
 quadGrad('white',[-110,y0,pz+110],[-110,y0,pz-110],[-110,y1,pz-110],[-110,y1,pz+110],c0,c1);
@@ -827,7 +829,32 @@ quad('white',[6,-.01,pz-72],[15,-.01,pz-72],[15,-.01,pz-108],[6,-.01,pz-108],ler
 for(let k=0;k<5;k++){const dz=pz-76-k*7;
 box('white',0,.04,dz,.16,.02,2.2,lerpC([.9,.85,.6],hor,.45+k*.1));
 for(const side of[-1,1]){cyl('white',side*4.72,2.4,dz,.09,.09,4.8,lerpC(sil,hor,.35+k*.12),0,0,0,6);
-if(d>.2)ball('white',side*4.35,4.85,dz,.3,.24,.3,lerpC([1,.85,.55],[1,.45,.28],clamp(d*1.2,0,1)),7,4);}}}
+if(d>.2)ball('white',side*4.35,4.85,dz,.3,.24,.3,lerpC([1,.85,.55],[1,.45,.28],clamp(d*1.2,0,1)),7,4);}}
+/* ===== ATRAS do jogador: mesmo bairro continuando (olhar pra tras nao e vazio) ===== */
+ball('white',-70,-3.5,pz+104,44,10,6,sil2,9,5);ball('white',74,-4,pz+104,40,8.5,6,sil2,9,5);
+ball('white',-50,-3,pz+98,27,6,5,lerpC(sil,hor,.3),9,5);ball('white',54,-3.5,pz+98,25,5.2,5,lerpC(sil,hor,.3),9,5);
+for(let r=0;r<4;r++){const rz=pz+80+r*7,sc=1-r*.13,haze=.48+r*.14;
+for(const side of[-1,1])for(let k=0;k<3;k++){
+const hx=side*(20+k*14+hash(r*11+k*5+side)*4),hh=(3.4+hash(k*6+r+side)*2.2)*sc,hw=(8+hash(k*4+r)*3)*sc;
+const hc=lerpC(sil,hor,haze);
+box('white',hx,hh/2,rz,hw,hh,5,hc);
+roof('white',hx,hh,rz,hw+1,1.9*sc,6,lerpC(hc,hor,.18));
+if(d>.22)for(let wn=0;wn<2;wn++)if(hash(r*17+k*7+wn+side)>.35)
+box('white',hx-side*(hw/2+.06),1.6+wn*1.7*sc,rz+1.4-wn*2.6,.1,.55,.7,
+lerpC([1,.82,.5],[1,.42,.26],clamp(d*1.2,0,1)));}}
+quad('white',[4.2,.01,pz+52],[-4.2,.01,pz+52],[-4.2,.01,pz+108],[4.2,.01,pz+108],roadC);
+quad('white',[-4.2,.02,pz+52],[-6,.02,pz+52],[-6,.02,pz+108],[-4.2,.02,pz+108],walkC);
+quad('white',[6,.02,pz+52],[4.2,.02,pz+52],[4.2,.02,pz+108],[6,.02,pz+108],walkC);
+quad('white',[-6,-.01,pz+52],[-15,-.01,pz+52],[-15,-.01,pz+108],[-6,-.01,pz+108],lerpC([.3,.42,.26],hor,.5));
+quad('white',[15,-.01,pz+52],[6,-.01,pz+52],[6,-.01,pz+108],[15,-.01,pz+108],lerpC([.3,.42,.26],hor,.5));
+for(let k=0;k<5;k++){const dz=pz+58+k*11;
+box('white',0,.04,dz,.16,.02,2.2,lerpC([.9,.85,.6],hor,.45+k*.1));
+for(const side of[-1,1]){cyl('white',side*4.72,2.4,dz,.09,.09,4.8,lerpC(sil,hor,.35+k*.12),0,0,0,6);
+if(d>.2)ball('white',side*4.35,4.85,dz,.3,.24,.3,lerpC([1,.85,.55],[1,.45,.28],clamp(d*1.2,0,1)),7,4);}}
+if(d>.45)for(let k=0;k<24;k++){const sx=(hash(k*4.7+9)-.5)*170,sy=16+hash(k*6.1)*42;
+const tw=.55+.45*Math.sin(time*2+k*2.9);if(hash(k+40)>.25)
+box('white',sx,sy,pz+106,.28,.28,.1,[tw,tw,tw*.95]);}
+}
 function drawCar(c){
 if(Math.abs(player.z-c.z)>32){const d0=degrade(c.z);
  const cc0=lerpC([[.78,.22,.18],[.2,.38,.78],[.88,.84,.78],[.25,.62,.36]][Math.floor(c.c*4)%4],[.2,.18,.18],clamp(d0*1.1,0,1));
@@ -1126,17 +1153,17 @@ function drawDetailedStreetSign(sx,z,side,d,seed){
 }
 
 function buildStreet(pz){
-const zNear=pz+18,zFar=pz-(IS_TOUCH?82:100);
+const zNear=pz+(IS_TOUCH?52:64),zFar=pz-(IS_TOUCH?70:92); /* rua dos dois lados: olhar pra tras nao some */
 const gd=degrade(pz);
 ground('asphalt',-4.2,4.2,zFar,zNear,0,lerpC([1,1,1],[.62,.5,.5],gd),3);
 ground('conc',-6,-4.2,zFar,zNear,.02,lerpC([1,1,1],[.66,.55,.55],gd),20);ground('conc',4.2,6,zFar,zNear,.02,lerpC([1,1,1],[.66,.55,.55],gd),20);
 ground('grass',-62,-6,zFar,zNear,-.02,lerpC([1,1,1],[.4,.44,.36],gd),24);ground('grass',6,62,zFar,zNear,-.02,lerpC([1,1,1],[.4,.44,.36],gd),24);
 for(let z=Math.floor(zNear/6)*6;z>zFar;z-=6){const d=degrade(z);
 box('white',0,.03,z,.18,.02,2.4,lerpC([.9,.85,.6],[.3,.1,.1],d));}
-streetProps(zNear,Math.max(zFar,pz-72));
-for(let i=0;i<52;i++){const z=-i*16-8;if(z>zNear+16||z<zFar-16)continue;const farH=pz-z>26;
+streetProps(Math.min(zNear,pz+42),Math.max(zFar,pz-64));
+for(let i=0;i<52;i++){const z=-i*16-8;if(z>zNear+16||z<zFar-16)continue;const farH=Math.abs(pz-z)>24;
 for(const side of[-1,1]){const idx=i*2+(side>0?1:0),d=degrade(z),hx=side*13;
-const col=lerpC(houseColor(idx,d),palette(d).fog,clamp((pz-z-26)/75,0,1)*.5),w=6.2+hash(idx)*2.8,h=3.9+hash(idx*3)*2.6;const hx2=side*(8.75+hash(idx*9)*.65+w/2);
+const col=lerpC(houseColor(idx,d),palette(d).fog,clamp((Math.abs(pz-z)-26)/75,0,1)*.5),w=6.2+hash(idx)*2.8,h=3.9+hash(idx*3)*2.6;const hx2=side*(8.75+hash(idx*9)*.65+w/2);
 box('wall',hx2,h/2,z,w,h,9,col,0,0,0,3);
 box('white',hx2,h-.14,z,w+.16,.30,9.16,lerpC([.94,.90,.82],[.36,.30,.28],d));
 for(const ex of[-1,1])for(const ez of[-1,1])box('white',hx2+ex*(w/2+.02),h/2,z+ez*4.52,.20,h,.20,lerpC([.94,.90,.82],[.36,.30,.28],d));
@@ -1309,7 +1336,7 @@ drawPerson(0,-LEN-6,0,3,true,null);}
 
 /* ===== Vida da rua: cachorro, bicicleta, varal, TV na janela (so nexo residencial) ===== */
 function drawAmbient(pz){
-for(let i=0;i<52;i++){const z=-i*16-8;if(Math.abs(pz-z)>46)continue;
+for(let i=0;i<52;i++){const z=-i*16-8;if(Math.abs(pz-z)>38)continue;
 for(const side of[-1,1]){const idx=i*2+(side>0?1:0),d=degrade(z),dk=clamp(d*1.15,0,1);
 const w=6.2+hash(idx)*2.8,hx=side*13,hx2=side*(8.75+hash(idx*9)*.65+w/2),fx=hx2-side*(w/2);
 if(idx%4===1){ /* cachorro no quintal: abana o rabo, depois so encara */
@@ -1394,7 +1421,7 @@ function checkGates(prevZ){
     subtitle(g.wrong,4.4);blip(140);
    }}}}
 function drawGates(pz){
- for(const g of GATES){if(Math.abs(pz-g.z)>55)continue;const d=degrade(g.z),dk=clamp(d*1.15,0,1);
+ for(const g of GATES){if(Math.abs(pz-g.z)>48)continue;const d=degrade(g.z),dk=clamp(d*1.15,0,1);
   /* faixa de cruzamento + neblina baixa na linha da ilusao */
   box('white',0,.035,g.z,12.4,.03,3.4,lerpC([.3,.3,.32],[.2,.1,.1],dk));
   for(let k=-3;k<=3;k++)box('white',k*1.7,.05,g.z,.9,.025,.5,lerpC([.9,.88,.8],[.45,.2,.18],dk));
@@ -1486,7 +1513,7 @@ function monsterTick(dt){
  if(player.z<end){MON.active=false;if(!MON.done1)MON.done1=true;else MON.done2=true;
   subtitle('Ele parou. Ficou olhando. Segue.',3.8);blip(520);}}
 
-function drawPeople(pz){const zNear=pz+18,zFar=pz-(IS_TOUCH?88:104);
+function drawPeople(pz){const zNear=pz+32,zFar=pz-(IS_TOUCH?72:96);
  for(const p of people){if(p.z>zNear||p.z<zFar)continue;drawPerson(p.x,p.z,p.ph,degrade(p.z),false,p);}}
 function drawPerson(x,z,ph,d,child,p){
  /* Morador legivel: sprite humano detalhado (rosto, roupa, maos e prop grandes),
@@ -2091,9 +2118,9 @@ const rawDt=(now-last)/1000;const dt=Math.min(.05,rawDt);last=now;
 if(mode==='menu'||mode==='end'){menuSkip=!menuSkip;if(menuSkip)return;}
 time+=dt;VERTS=0;for(const k in VCOUNT)VCOUNT[k]=0;
 frameAvg=frameAvg*.96+Math.min(rawDt*1000,100)*.04;
-if(++frameCount>150){frameCount=0;
- if(frameAvg>27&&QSCALE>.5){QSCALE=Math.max(.5,QSCALE-.12);resizeGL();}
- else if(frameAvg<13&&QSCALE<QMAX){QSCALE=Math.min(QMAX,QSCALE+.08);resizeGL();}}
+if(++frameCount>55){frameCount=0;
+ if(frameAvg>24&&QSCALE>.45){QSCALE=Math.max(.45,QSCALE-.10);resizeGL();}
+ else if(frameAvg<12.5&&QSCALE<QMAX){QSCALE=Math.min(QMAX,QSCALE+.06);resizeGL();}}
 if((mode==='street'||mode==='house'||mode==='cut')){const dd=mode==='house'?degrade(ENTER[curHouse]):degrade(player.z);
  if(lightOn)battery=clamp(battery-dt*(.42+dd*.55),0,100);else battery=clamp(battery+dt*.55,0,100);
  if(battery<25&&!battWarned){battWarned=true;battShowT=4;subtitle('A bateria da lanterna está acabando…',3);}
@@ -2116,8 +2143,10 @@ const prevZ=player.z;player.x+=(-sy*f+cy*s)*sp*dt;player.z+=(-cy*f-sy*s)*sp*dt;
 player.y=1.7+(m>.08?Math.abs(Math.sin(time*(run?11:8)))*.05:0);
 if(mode==='street'){player.x=clamp(player.x,-6.1,6.1);player.z=clamp(player.z,-LEN+4,10);
 const d=degrade(player.z);sanity=clamp(100-d*72+photos*1.2,4,100);
-for(const p of people){if(!p.said&&Math.abs(p.z-player.z)<7&&Math.abs(p.x-player.x)<8){p.said=true;
-const st=Math.min(3,Math.floor(degrade(p.z)*4));subtitle('“'+LINES[st][Math.floor(hash(p.z)*3)%3]+'”',3.2);}}
+for(const p of people){if(!p.said&&Math.abs(p.z-player.z)<8&&Math.abs(p.x-player.x)<8&&time-npcLastT>5.5){p.said=true;npcLastT=time;npcSaidCount++;
+ const st=Math.min(3,Math.floor(degrade(p.z)*4));let li=(Math.floor(hash(p.z*1.37+p.seed)*LINES[st].length)+npcSaidCount*5)%LINES[st].length;
+ if(li===npcLastLine)li=(li+1)%LINES[st].length;npcLastLine=li;
+ subtitle('“'+LINES[st][li]+'”',3.4);}}
 NOTES.forEach(([nz,txt],ni)=>{if(!notesSeen.has(ni)&&Math.abs(player.z-nz)<5){
 notesSeen.add(ni);subtitle(txt,4.2);}});
 checkGates(prevZ);monsterTick(dt);
@@ -2189,6 +2218,7 @@ else if(q==='espelho'){window.__rua.house(0);player.x=-3.05;player.z=-1.15;playe
  else if(q.startsWith('numero')){player.x=1.2;player.z=-17.2;player.yaw=Math.atan2(-6.8,5.3);player.pitch=.04;}
 else if(q==='poste'){player.x=-.6;player.z=-35;player.yaw=Math.atan2(-(4.72-player.x),-(-48-player.z));player.pitch=.1;}
 else if(q==='poste-noite'){player.x=-.6;player.z=-547;player.yaw=Math.atan2(-(4.72-player.x),-(-560-player.z));player.pitch=.1;}
+else if(q.startsWith('tras')){player.x=0;player.z=-(parseInt(q.slice(4))||40);player.yaw=Math.PI;player.pitch=.02;}
 else window.__rua.set(0,-(parseInt(q)||0),0);}
 if(location.hash.startsWith('#test=')){const q=location.hash.slice(6);
  $('play').click();const z0=player.z;
